@@ -1,0 +1,40 @@
+name: build-libymcap
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Build arm64 iOS dylib
+        run: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang \
+            -arch arm64 \
+            -miphoneos-version-min=13.0 \
+            -isysroot "$SDK" \
+            -dynamiclib -O2 -fobjc-arc \
+            -framework Foundation -framework CoreMedia -framework CoreVideo \
+            -framework AVFoundation -framework UIKit \
+            -o libymcap.dylib src/libymcap.m
+          codesign -f -s - libymcap.dylib || true
+          lipo -info libymcap.dylib
+          ls -l libymcap.dylib
+          shasum -a 256 libymcap.dylib
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libymcap-dylib
+          path: libymcap.dylib
+          if-no-files-found: error
