@@ -1,0 +1,7 @@
+name: smoke-mac
+on: workflow_dispatch
+jobs:
+  hello:
+    runs-on: macos-13
+    steps:
+      - run: uname -a; xcrun --sdk iphoneos --show-sdk-version || true
